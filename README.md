@@ -50,3 +50,4 @@ npm run build
 npm run preview
 ```
 "# Cartel-AI" 
+"# Cartel-AI" 
