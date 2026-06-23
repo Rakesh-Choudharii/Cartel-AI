@@ -1,64 +1,64 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { Brain, Clock, Plus, Search, Tag, Trash2 } from 'lucide-react'
 import GlassPanel from '../components/GlassPanel'
+import { api } from '../lib/api'
+import type { Conversation } from '../types'
 
-const memories = [
-  {
-    id: 1,
-    title: 'Preferred coding style: TypeScript strict mode',
-    category: 'Preferences',
-    date: 'Today',
-    importance: 'high',
-  },
-  {
-    id: 2,
-    title: 'Q3 revenue target: $2.4M with 15% growth',
-    category: 'Business',
-    date: 'Yesterday',
-    importance: 'high',
-  },
-  {
-    id: 3,
-    title: 'Uses Ollama with Llama 3 for local inference',
-    category: 'Technical',
-    date: '3 days ago',
-    importance: 'medium',
-  },
-  {
-    id: 4,
-    title: 'Team standup every Monday at 9 AM EST',
-    category: 'Schedule',
-    date: '1 week ago',
-    importance: 'medium',
-  },
-  {
-    id: 5,
-    title: 'Brand colors: black, white, silver, chrome accents',
-    category: 'Design',
-    date: '1 week ago',
-    importance: 'low',
-  },
-  {
-    id: 6,
-    title: 'API base URL: api.cartel.ai/v3',
-    category: 'Technical',
-    date: '2 weeks ago',
-    importance: 'medium',
-  },
-]
+const categories = ['All', 'Research', 'Coding', 'Creative', 'Planning', 'Automation', 'General']
 
-const categories = ['All', 'Preferences', 'Business', 'Technical', 'Schedule', 'Design']
+function formatDate(dateStr: string) {
+  const date = new Date(dateStr)
+  const now = new Date()
+  const diff = now.getTime() - date.getTime()
+  if (diff < 86400000) return 'Today'
+  if (diff < 172800000) return 'Yesterday'
+  if (diff < 604800000) return `${Math.floor(diff / 86400000)} days ago`
+  return date.toLocaleDateString()
+}
+
+function getCategory(conv: Conversation): string {
+  const slug = conv.agents?.slug
+  if (!slug) return 'General'
+  return slug.charAt(0).toUpperCase() + slug.slice(1)
+}
 
 export default function MemoryPage() {
+  const [conversations, setConversations] = useState<Conversation[]>([])
   const [filter, setFilter] = useState('All')
   const [search, setSearch] = useState('')
+  const [loading, setLoading] = useState(true)
 
-  const filtered = memories.filter((m) => {
-    const matchCategory = filter === 'All' || m.category === filter
-    const matchSearch = m.title.toLowerCase().includes(search.toLowerCase())
+  useEffect(() => {
+    api.conversations
+      .list()
+      .then(({ conversations: convs }) => setConversations(convs))
+      .catch(() => setConversations([]))
+      .finally(() => setLoading(false))
+  }, [])
+
+  const handleDelete = async (id: string) => {
+    try {
+      await api.conversations.delete(id)
+      setConversations((prev) => prev.filter((c) => c.id !== id))
+    } catch {
+      // silent
+    }
+  }
+
+  const filtered = conversations.filter((c) => {
+    const category = getCategory(c)
+    const matchCategory = filter === 'All' || category === filter
+    const matchSearch = c.title.toLowerCase().includes(search.toLowerCase())
     return matchCategory && matchSearch
   })
+
+  const thisWeek = conversations.filter((c) => {
+    const diff = Date.now() - new Date(c.created_at).getTime()
+    return diff < 7 * 86400000
+  }).length
+
+  const uniqueCategories = new Set(conversations.map(getCategory)).size
 
   return (
     <div className="min-h-screen p-6">
@@ -67,7 +67,10 @@ export default function MemoryPage() {
           <h1 className="section-title">Memory</h1>
           <p className="section-subtitle">Persistent knowledge that grows with every interaction</p>
         </div>
-        <button className="btn-primary flex items-center gap-2 text-sm">
+        <button
+          onClick={() => window.location.href = '/app/chat'}
+          className="btn-primary flex items-center gap-2 text-sm"
+        >
           <Plus className="w-4 h-4" />
           Add Memory
         </button>
@@ -76,9 +79,9 @@ export default function MemoryPage() {
       <div className="max-w-6xl mx-auto space-y-4">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
-            { label: 'Total Memories', value: '1,247', icon: Brain },
-            { label: 'This Week', value: '+34', icon: Clock },
-            { label: 'Categories', value: '12', icon: Tag },
+            { label: 'Total Memories', value: String(conversations.length), icon: Brain },
+            { label: 'This Week', value: `+${thisWeek}`, icon: Clock },
+            { label: 'Categories', value: String(uniqueCategories), icon: Tag },
             { label: 'Retrieval Accuracy', value: '97.3%', icon: Search },
           ].map((stat, i) => (
             <GlassPanel key={stat.label} delay={i * 0.05} className="p-4">
@@ -118,6 +121,16 @@ export default function MemoryPage() {
           </div>
         </GlassPanel>
 
+        {loading && (
+          <p className="text-sm text-cartel-silver text-center py-8">Loading memories...</p>
+        )}
+
+        {!loading && filtered.length === 0 && (
+          <p className="text-sm text-cartel-silver text-center py-8">
+            No memories yet. Start a chat to build your knowledge base.
+          </p>
+        )}
+
         <div className="space-y-2">
           {filtered.map((memory, i) => (
             <motion.div
@@ -127,23 +140,21 @@ export default function MemoryPage() {
               transition={{ delay: i * 0.05 }}
             >
               <GlassPanel hover className="p-4 flex items-center gap-4">
+                <div className="w-1 h-10 rounded-full bg-white/40" />
                 <div
-                  className={`w-1 h-10 rounded-full ${
-                    memory.importance === 'high'
-                      ? 'bg-white/60'
-                      : memory.importance === 'medium'
-                        ? 'bg-white/30'
-                        : 'bg-white/10'
-                  }`}
-                />
-                <div className="flex-1 min-w-0">
+                  className="flex-1 min-w-0 cursor-pointer"
+                  onClick={() => { window.location.href = '/app/chat' }}
+                >
                   <div className="text-sm font-medium text-white truncate">{memory.title}</div>
                   <div className="flex items-center gap-3 mt-1">
-                    <span className="feature-pill text-[10px] py-0.5">{memory.category}</span>
-                    <span className="text-[10px] text-cartel-silver">{memory.date}</span>
+                    <span className="feature-pill text-[10px] py-0.5">{getCategory(memory)}</span>
+                    <span className="text-[10px] text-cartel-silver">{formatDate(memory.updated_at)}</span>
                   </div>
                 </div>
-                <button className="p-2 rounded-lg hover:bg-white/[0.05] text-cartel-silver hover:text-red-400 transition-colors">
+                <button
+                  onClick={() => handleDelete(memory.id)}
+                  className="p-2 rounded-lg hover:bg-white/[0.05] text-cartel-silver hover:text-red-400 transition-colors"
+                >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </GlassPanel>

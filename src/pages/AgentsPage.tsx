@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
   Bot,
@@ -63,6 +64,12 @@ const collaboration = [
 ]
 
 export default function AgentsPage() {
+  const navigate = useNavigate()
+
+  const deployAgent = (slug: string) => {
+    navigate(`/app/chat?agent=${slug}`)
+  }
+
   return (
     <div className="min-h-screen p-6">
       <header className="flex items-center justify-between mb-6">
@@ -156,10 +163,18 @@ export default function AgentsPage() {
               )}
 
               <div className="flex gap-2">
-                <button className="flex-1 btn-ghost text-xs flex items-center justify-center gap-1 border border-white/[0.06]">
+                <button
+                  onClick={() => deployAgent(agent.name.replace(' Agent', '').toLowerCase())}
+                  className="flex-1 btn-ghost text-xs flex items-center justify-center gap-1 border border-white/[0.06]"
+                >
                   <Play className="w-3 h-3" /> Deploy
                 </button>
-                <button className="flex-1 btn-ghost text-xs border border-white/[0.06]">Configure</button>
+                <button
+                  onClick={() => deployAgent(agent.name.replace(' Agent', '').toLowerCase())}
+                  className="flex-1 btn-ghost text-xs border border-white/[0.06]"
+                >
+                  Configure
+                </button>
               </div>
             </GlassPanel>
           ))}

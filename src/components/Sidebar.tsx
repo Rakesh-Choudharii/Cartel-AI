@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
 import {
   MessageSquare,
   Search,
@@ -10,9 +10,11 @@ import {
   ChevronLeft,
   ChevronRight,
   Sparkles,
+  LogOut,
 } from 'lucide-react'
 import { motion } from 'framer-motion'
 import Logo, { LogoAvatar } from './Logo'
+import { useAuth } from '../contexts/AuthContext'
 
 const navItems = [
   { to: '/app', icon: Sparkles, label: 'Home', end: true },
@@ -31,6 +33,16 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
+  const { user, signOut } = useAuth()
+  const navigate = useNavigate()
+
+  const handleLogout = async () => {
+    await signOut()
+    navigate('/login')
+  }
+
+  const displayName = user?.user_metadata?.display_name ?? user?.email?.split('@')[0] ?? 'Operator'
+
   return (
     <motion.aside
       className="fixed left-0 top-0 h-screen z-40 flex flex-col border-r border-white/[0.06] bg-black/60 backdrop-blur-2xl"
@@ -64,13 +76,13 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
         ))}
       </nav>
 
-      <div className="p-3 border-t border-white/[0.06]">
+      <div className="p-3 border-t border-white/[0.06] space-y-2">
         <div className={`glass-panel p-3 ${collapsed ? 'flex justify-center' : ''}`}>
           <div className="flex items-center gap-3">
             <LogoAvatar size={collapsed ? 28 : 36} />
             {!collapsed && (
-              <div className="overflow-hidden">
-                <div className="text-xs font-medium text-white truncate">Cartel Assistant</div>
+              <div className="overflow-hidden flex-1">
+                <div className="text-xs font-medium text-white truncate">{displayName}</div>
                 <div className="flex items-center gap-1.5 mt-0.5">
                   <span className="status-dot active" />
                   <span className="text-[10px] text-emerald-400">Online</span>
@@ -79,6 +91,15 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
             )}
           </div>
         </div>
+
+        <button
+          onClick={handleLogout}
+          className={`w-full nav-item text-cartel-silver hover:text-red-400 ${collapsed ? 'justify-center px-2' : ''}`}
+          title="Sign out"
+        >
+          <LogOut className="w-[18px] h-[18px] flex-shrink-0" />
+          {!collapsed && <span>Sign Out</span>}
+        </button>
       </div>
 
       <button

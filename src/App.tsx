@@ -11,6 +11,10 @@ import DocumentsPage from './pages/DocumentsPage'
 import AutomationsPage from './pages/AutomationsPage'
 import SettingsPage from './pages/SettingsPage'
 import ShowcasePage from './pages/ShowcasePage'
+import LoginPage from './pages/LoginPage'
+import SignupPage from './pages/SignupPage'
+import ForgotPasswordPage from './pages/ForgotPasswordPage'
+import ProtectedRoute from './components/ProtectedRoute'
 
 export default function App() {
   return (
@@ -18,7 +22,17 @@ export default function App() {
       <Route path="/" element={<LandingPage />} />
       <Route path="/showcase" element={<ShowcasePage />} />
       <Route path="/onboarding" element={<OnboardingPage />} />
-      <Route path="/app" element={<DashboardLayout />}>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/signup" element={<SignupPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route
+        path="/app"
+        element={
+          <ProtectedRoute>
+            <DashboardLayout />
+          </ProtectedRoute>
+        }
+      >
         <Route index element={<HomePage />} />
         <Route path="chat" element={<ChatPage />} />
         <Route path="research" element={<ResearchPage />} />

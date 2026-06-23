@@ -60,7 +60,7 @@ export default function LandingPage() {
         </div>
         <div className="flex items-center gap-3">
           <Link to="/showcase" className="btn-ghost hidden sm:inline-flex">Showcase</Link>
-          <Link to="/app" className="btn-ghost hidden sm:inline-flex">Sign In</Link>
+          <Link to="/login" className="btn-ghost hidden sm:inline-flex">Sign In</Link>
           <Link to="/onboarding" className="btn-primary text-xs px-5 py-2.5">
             Get Started <ArrowRight className="inline w-3.5 h-3.5 ml-1" />
           </Link>
@@ -101,11 +101,11 @@ export default function LandingPage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.7 }}
         >
-          <Link to="/onboarding" className="btn-primary">
+          <Link
+            to="/onboarding"
+            className="btn-primary px-8 py-3 text-base md:px-10 md:py-3.5 md:text-lg"
+          >
             Launch Workspace
-          </Link>
-          <Link to="/app" className="btn-secondary">
-            View Demo
           </Link>
         </motion.div>
 
